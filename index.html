@@ -1,0 +1,2573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pusheen's DNA Sequencing Run</title>
+    <!-- Tailwind CSS for clean layout and responsive UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka for a playful, rounded, cozy Pusheen aesthetic -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for game feel, animations, and touch responsiveness */
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: #FFF6F0;
+            color: #5C4B43;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            overflow-x: hidden;
+        }
+
+        /* Cozy pastel container styling */
+        .game-card {
+            background: #FFFFFF;
+            border: 4px solid #E8D5C8;
+            box-shadow: 0 12px 30px rgba(92, 75, 67, 0.12);
+        }
+
+        /* Canvas responsive styling */
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 0.75rem;
+            cursor: pointer;
+        }
+
+        /* Cute tactile game buttons */
+        .btn-pusheen {
+            background: linear-gradient(180deg, #FFB5C5 0%, #FF96AD 100%);
+            border: 3px solid #5C4B43;
+            box-shadow: 0 4px 0 #5C4B43;
+            color: #5C4B43;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+
+        .btn-pusheen:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #5C4B43;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #FFF3E6 0%, #F5E1CE 100%);
+            border: 3px solid #5C4B43;
+            box-shadow: 0 4px 0 #5C4B43;
+            color: #5C4B43;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+
+        .btn-secondary:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #5C4B43;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .animate-float {
+            animation: float 2.5s ease-in-out infinite;
+        }
+
+        @keyframes popToast {
+            0% { transform: translate(-50%, -14px) scale(0.92); opacity: 0; }
+            15% { transform: translate(-50%, 0px) scale(1.03); opacity: 1; }
+            25% { transform: translate(-50%, 0px) scale(1); opacity: 1; }
+            85% { transform: translate(-50%, 0px) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -10px) scale(0.96); opacity: 0; }
+        }
+
+        .toast-animate {
+            animation: popToast 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes floatZzz {
+            0% { transform: translate(0, 4px) scale(0.85); opacity: 0; }
+            30% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { transform: translate(8px, -14px) scale(1.15); opacity: 0; }
+        }
+
+        @keyframes napBreathe {
+            0%, 100% { transform: scaleY(1) scaleX(1); }
+            50% { transform: scaleY(0.95) scaleX(1.03); }
+        }
+
+        .nap-breathe {
+            transform-origin: bottom center;
+            animation: napBreathe 2.6s ease-in-out infinite;
+        }
+
+        .zzz-1 { animation: floatZzz 2.4s ease-in-out infinite; }
+        .zzz-2 { animation: floatZzz 2.4s ease-in-out 0.8s infinite; }
+        .zzz-3 { animation: floatZzz 2.4s ease-in-out 1.6s infinite; }
+
+        /* Custom subtle scrollbar for sequence readout */
+        .seq-scroll::-webkit-scrollbar {
+            height: 5px;
+            width: 5px;
+        }
+        .seq-scroll::-webkit-scrollbar-track {
+            background: rgba(232, 213, 200, 0.35);
+            border-radius: 9999px;
+        }
+        .seq-scroll::-webkit-scrollbar-thumb {
+            background: #D4B9A7;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-5">
+
+    <!-- Main Game Wrapper -->
+    <div class="w-full max-w-4xl flex flex-col items-center gap-3">
+        
+        <!-- Header Section -->
+        <header class="w-full flex flex-col sm:flex-row items-center justify-between gap-2 px-2">
+            <div class="flex items-center gap-3">
+                <!-- Mini Pusheen SVG Icon -->
+                <div class="w-11 h-11 rounded-2xl bg-[#FDE2E4] border-2 border-[#5C4B43] flex items-center justify-center shadow-sm shrink-0">
+                    <svg viewBox="0 0 64 64" class="w-9 h-9">
+                        <path d="M16 24 L14 10 L26 18 Q32 16 38 18 L50 10 L48 24 Q56 32 54 44 Q52 54 32 54 Q12 54 10 44 Q8 32 16 24 Z" fill="#A69E98" stroke="#5C4B43" stroke-width="3.5" stroke-linejoin="round"/>
+                        <path d="M28 17 L28 23 M32 16 L32 23 M36 17 L36 23" stroke="#6E6661" stroke-width="3" stroke-linecap="round"/>
+                        <circle cx="23" cy="31" r="2.5" fill="#5C4B43"/>
+                        <circle cx="41" cy="31" r="2.5" fill="#5C4B43"/>
+                        <ellipse cx="18" cy="35" rx="3.5" ry="2" fill="#FF9AA2" opacity="0.8"/>
+                        <ellipse cx="46" cy="35" rx="3.5" ry="2" fill="#FF9AA2" opacity="0.8"/>
+                        <path d="M29 33 Q30.5 36 32 33 Q33.5 36 35 33" fill="none" stroke="#5C4B43" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#5C4B43]">Pusheen's DNA Sequencing Run</h1>
+                    <p class="text-xs sm:text-sm text-[#8C766A]">Collect <span class="font-bold text-[#2B8A3E]">A, T, G, C</span>, <span class="font-bold text-[#0CA678]">ATG Blocks</span> &amp; <span class="font-bold text-[#D97706]">Snacks</span> • Avoid <span class="font-bold text-[#E03131]">Cacti, Non-DNA &amp; Mutagens</span>!</p>
+                </div>
+            </div>
+
+            <!-- Score & Audio Controls -->
+            <div class="flex items-center gap-3 self-end sm:self-auto">
+                <div class="bg-[#FFF9F5] border-2 border-[#E8D5C8] rounded-2xl px-4 py-1.5 flex items-center gap-4 shadow-inner">
+                    <div class="text-center">
+                        <span class="block text-[10px] uppercase font-bold tracking-wider text-[#9E887B]">High</span>
+                        <span id="highScoreDisplay" class="font-bold text-base sm:text-lg text-[#8C766A]">00000</span>
+                    </div>
+                    <div class="h-6 w-0.5 bg-[#E8D5C8]"></div>
+                    <div class="text-center">
+                        <span class="block text-[10px] uppercase font-bold tracking-wider text-[#FF85A1]">Score</span>
+                        <span id="scoreDisplay" class="font-bold text-base sm:text-lg text-[#5C4B43]">00000</span>
+                    </div>
+                </div>
+                <button id="headerRestartBtn" aria-label="Restart Game" class="btn-secondary p-2.5 rounded-2xl flex items-center justify-center cursor-pointer" title="Restart Run">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                </button>
+                <button id="pauseBtn" aria-label="Pause Game" class="btn-secondary p-2.5 rounded-2xl flex items-center justify-center hidden cursor-pointer" title="Pause / Resume (Enter)">
+                    <svg id="pauseIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 6v12M14 6v12"/>
+                    </svg>
+                    <svg id="playIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 5v14l11-7z"/>
+                    </svg>
+                </button>
+                <button id="muteBtn" aria-label="Toggle Sound" class="btn-secondary p-2.5 rounded-2xl flex items-center justify-center" title="Toggle Sound">
+                    <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+                    </svg>
+                    <svg id="soundOffIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Live 5' -> 3' Nucleotide & Polypeptide Chain HUD -->
+        <div class="w-full bg-[#FFFFFF] border-2 border-[#E8D5C8] rounded-2xl px-3 py-2 flex flex-col gap-1.5 shadow-sm">
+            <!-- Row 1: 5' -> 3' DNA Chain -->
+            <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-1.5 shrink-0 min-w-[115px] justify-between">
+                    <span class="bg-[#FFE5EC] text-[#D65A78] border border-[#FFB5C5] text-[11px] font-bold px-2 py-0.5 rounded-lg">5' → 3' DNA</span>
+                    <span id="ntCountBadge" class="text-xs font-bold text-[#8C766A]">3 nt</span>
+                </div>
+                <div id="liveSequenceBar" class="seq-scroll flex-1 overflow-x-auto whitespace-nowrap flex items-center gap-1 py-0.5 font-mono text-xs sm:text-sm font-bold">
+                    <!-- Populated dynamically with [A][T][G] start codon and collected bases -->
+                </div>
+            </div>
+            <!-- Row 2: Live Translated Polypeptide Chain -->
+            <div class="flex items-center gap-2.5 border-t border-[#F3E7DF] pt-1.5">
+                <div class="flex items-center gap-1.5 shrink-0 min-w-[115px] justify-between">
+                    <span class="bg-[#E6FCF5] text-[#0CA678] border border-[#63E6BE] text-[11px] font-bold px-2 py-0.5 rounded-lg">Polypeptide</span>
+                    <span id="aaCountBadge" class="text-xs font-bold text-[#8C766A]">1 aa</span>
+                </div>
+                <div id="livePolypeptideBar" class="seq-scroll flex-1 overflow-x-auto whitespace-nowrap flex items-center gap-1 py-0.5 text-xs font-bold">
+                    <!-- Populated dynamically with translated amino acids -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Viewport Card -->
+        <div class="game-card w-full rounded-3xl p-2 sm:p-3 relative">
+            <div id="canvasContainer" class="relative w-full h-[270px] sm:h-[330px] md:h-[360px] rounded-2xl overflow-hidden bg-[#FFF9F2]">
+                <canvas id="gameCanvas"></canvas>
+
+                <!-- In-Game Stop Codon Notification Banner -->
+                <div id="codonToastContainer" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-15 flex flex-col items-center gap-1.5 w-max max-w-[92%]"></div>
+
+                <!-- Start Overlay -->
+                <div id="startOverlay" class="absolute inset-0 bg-[#FFF9F2]/85 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center z-10">
+                    <div class="animate-float mb-2">
+                        <span class="inline-block bg-[#E6FCF5] text-[#0CA678] border-2 border-[#63E6BE] text-xs font-bold px-3 py-1 rounded-full">
+                            FIRST START CODON [ATG] EQUIPPED!
+                        </span>
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-[#5C4B43] mb-1">Ready for a DNA Sequencing Run 🧬 ?</h2>
+                    <p class="text-xs sm:text-sm text-[#8C766A] max-w-md mb-4">
+                        Gather <strong class="text-[#2B8A3E]">A, T, G, C</strong> (+25 pts), <strong class="text-[#0CA678]">ATG Blocks</strong> (+100 pts), and try to form long <strong class="text-[#2B8A3E]">Coding Sequences (CDSs)</strong>.<br class="hidden sm:inline"> 
+                        Enjoy <strong class="text-[#D97706]">Cookies, Donuts &amp; Pizzas</strong> (+50 pts) 😺.<br class="hidden sm:inline">
+                        Avoid <strong>Cacti</strong> &amp; <strong>Non-DNA</strong> (Game Over), and dodge <strong>Mutagens</strong> (-1000 pts &amp; base mutation)!
+                    </p>
+                    <button id="startBtn" class="btn-pusheen px-8 py-3 rounded-2xl font-bold text-lg tracking-wide cursor-pointer">
+                        Start Sequencing!
+                    </button>
+                </div>
+
+                <!-- Pause Overlay -->
+                <div id="pauseOverlay" class="hidden absolute inset-0 bg-[#FFF9F2]/85 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center z-15">
+                    <div class="mb-1">
+                        <span class="inline-block bg-[#FFF3BF] text-[#92400E] border-2 border-[#FCC419] text-xs font-bold px-3 py-1 rounded-full">
+                            SEQUENCING PAUSED
+                        </span>
+                    </div>
+
+                    <!-- Animated Napping Pusheen SVG with Floating Zzzs -->
+                    <div class="my-1">
+                        <svg viewBox="0 0 180 110" class="w-40 h-24 sm:w-48 sm:h-28 overflow-visible" aria-label="Pusheen taking a nap">
+                            <!-- Soft pastel pillow -->
+                            <ellipse cx="90" cy="95" rx="74" ry="12" fill="#FFE5EC" stroke="#E8D5C8" stroke-width="2.5"/>
+
+                            <!-- Breathing sleeping Pusheen body -->
+                            <g class="nap-breathe">
+                                <!-- Striped curled tail -->
+                                <path d="M36 82 Q16 74 20 86 Q23 95 40 91" fill="#A8A09A" stroke="#4F4039" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M27 80 L26 89" stroke="#6B625D" stroke-width="2.8" stroke-linecap="round"/>
+
+                                <!-- Curled loaf body & pointy ears -->
+                                <path d="M36 91 Q34 56 66 53 L84 53 L90 38 L99 50 Q108 48 117 50 L126 38 L131 53 Q150 61 146 83 Q144 92 126 92 L42 92 Q36 92 36 91 Z" fill="#A8A09A" stroke="#4F4039" stroke-width="3.2" stroke-linejoin="round"/>
+
+                                <!-- Back stripes -->
+                                <path d="M62 54 L62 64 M72 54 L72 64" stroke="#6B625D" stroke-width="3.2" stroke-linecap="round"/>
+
+                                <!-- Forehead stripes -->
+                                <path d="M104 50 L104 57 M109 49 L109 57 M114 50 L114 57" stroke="#6B625D" stroke-width="2.6" stroke-linecap="round"/>
+
+                                <!-- Peaceful closed sleeping eyes (u u) -->
+                                <path d="M92 69 Q96 74 100 69" fill="none" stroke="#4F4039" stroke-width="2.5" stroke-linecap="round"/>
+                                <path d="M117 69 Q121 74 125 69" fill="none" stroke="#4F4039" stroke-width="2.5" stroke-linecap="round"/>
+
+                                <!-- Rosy cheeks -->
+                                <ellipse cx="89" cy="75" rx="4.2" ry="2.4" fill="#FF9AA2"/>
+                                <ellipse cx="128" cy="75" rx="4.2" ry="2.4" fill="#FF9AA2"/>
+
+                                <!-- Cute sleepy :3 mouth -->
+                                <path d="M105 72 Q107 75.5 109 72 Q111 75.5 113 72" fill="none" stroke="#4F4039" stroke-width="2.2" stroke-linecap="round"/>
+
+                                <!-- Whiskers -->
+                                <path d="M82 68 L72 66 M82 73 L72 75 M134 68 L144 66 M134 73 L144 75" stroke="#4F4039" stroke-width="2.2" stroke-linecap="round"/>
+
+                                <!-- Tucked little paws -->
+                                <rect x="86" y="85" width="12" height="7" rx="3.5" fill="#A8A09A" stroke="#4F4039" stroke-width="2.5"/>
+                                <rect x="115" y="85" width="12" height="7" rx="3.5" fill="#A8A09A" stroke="#4F4039" stroke-width="2.5"/>
+                            </g>
+
+                            <!-- Floating animated Zzzs -->
+                            <text x="134" y="42" fill="#8C766A" font-weight="700" font-size="14" class="zzz-1">z</text>
+                            <text x="145" y="30" fill="#8C766A" font-weight="700" font-size="17" class="zzz-2">Z</text>
+                            <text x="157" y="17" fill="#D65A78" font-weight="700" font-size="20" class="zzz-3">Z</text>
+                        </svg>
+                    </div>
+
+                    <h2 class="text-xl sm:text-2xl font-bold text-[#5C4B43] mb-1">Take a Cat Nap!</h2>
+                    <p class="text-xs sm:text-sm text-[#8C766A] max-w-md mb-3">
+                        Press <kbd class="px-1.5 py-0.5 bg-white border border-[#D8C3B5] rounded font-bold text-xs">Enter</kbd> or click below to keep running.
+                    </p>
+                    <button id="resumeBtn" class="btn-pusheen px-8 py-2.5 rounded-2xl font-bold text-base sm:text-lg tracking-wide cursor-pointer">
+                        Resume Run!
+                    </button>
+                </div>
+
+                <!-- Game Over Overlay with Genetic Code Translation & CDS Highlighting -->
+                <div id="gameOverOverlay" class="hidden absolute inset-0 bg-[#5C4B43]/45 backdrop-blur-[3px] flex items-center justify-center p-2 sm:p-4 z-20">
+                    <div class="bg-[#FFF9F5] border-4 border-[#5C4B43] rounded-3xl p-4 sm:p-5 shadow-2xl max-w-2xl w-full max-h-full overflow-y-auto seq-scroll text-left flex flex-col gap-3">
+                        
+                        <!-- Top Row: Title & Score Summary -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#E8D5C8] pb-2.5">
+                            <div>
+                                <div id="deathReasonLabel" class="text-[11px] font-bold uppercase tracking-wider text-[#E03131]">Mutation / Cactus Hit!</div>
+                                <h2 class="text-xl sm:text-2xl font-bold text-[#5C4B43]">Sequencing Complete</h2>
+                            </div>
+                            <div class="flex items-center gap-3 bg-[#FFF0E6] rounded-2xl px-3.5 py-1.5 border-2 border-[#E8D5C8]">
+                                <div class="text-center">
+                                    <div class="text-[10px] uppercase text-[#8C766A] font-bold">Points</div>
+                                    <div id="finalScore" class="text-lg sm:text-xl font-bold text-[#5C4B43]">0</div>
+                                </div>
+                                <div class="w-0.5 h-6 bg-[#E8D5C8]"></div>
+                                <div class="text-center">
+                                    <div class="text-[10px] uppercase text-[#8C766A] font-bold">Best</div>
+                                    <div id="finalHighScore" class="text-lg sm:text-xl font-bold text-[#D65A78]">0</div>
+                                </div>
+                                <div class="w-0.5 h-6 bg-[#E8D5C8]"></div>
+                                <div class="text-center">
+                                    <div class="text-[10px] uppercase text-[#8C766A] font-bold">Length</div>
+                                    <div id="finalLength" class="text-lg sm:text-xl font-bold text-[#0CA678]">3 nt</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CDS Status Banner -->
+                        <div id="cdsStatusBanner" class="rounded-2xl px-3 py-2 text-xs sm:text-sm font-semibold flex flex-wrap items-center justify-between gap-2 border-2">
+                            <!-- Filled dynamically -->
+                        </div>
+
+                        <!-- Collected Nucleotide Chain (5' -> 3') with Codon Grouping & CDS Highlight -->
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                                <span class="text-xs font-bold uppercase tracking-wider text-[#5C4B43]">Collected Nucleotide Chain (5' → 3')</span>
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <span class="text-[11px] text-[#8C766A] flex items-center gap-1">
+                                        <span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#D3F9D8] border border-[#2B8A3E]"></span> CDS
+                                    </span>
+                                    <span class="text-[11px] text-[#8C766A] flex items-center gap-1">
+                                        <span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#E6FCF5] border border-dashed border-[#0CA678]"></span> Open 3' CDS
+                                    </span>
+                                    <span class="text-[11px] text-[#8C766A] flex items-center gap-1">
+                                        <span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#F3D9FA] border border-[#9C36B5]"></span> Mutated
+                                    </span>
+                                    <button id="copyDnaBtn" type="button" class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-[#FFE5EC] hover:bg-[#FFD1DC] text-[#D65A78] border border-[#FFB5C5] transition cursor-pointer">
+                                        Copy DNA sequence
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="finalNucleotideChain" class="bg-white border-2 border-[#E8D5C8] rounded-2xl p-2.5 font-mono text-xs sm:text-sm flex flex-wrap gap-1.5 max-h-24 overflow-y-auto seq-scroll">
+                                <!-- Codon triplets rendered here -->
+                            </div>
+                        </div>
+
+                        <!-- Genetic Code Polypeptide Translation -->
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-[#5C4B43]">Polypeptide Translation</span>
+                                    <span id="trailingBasesNote" class="text-[11px] text-[#8C766A] italic"></span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button id="copyPep3Btn" type="button" class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-[#E6FCF5] hover:bg-[#C3FAE8] text-[#0CA678] border border-[#63E6BE] transition cursor-pointer">
+                                        Copy 3-Letter code
+                                    </button>
+                                    <button id="copyPep1Btn" type="button" class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-[#E7F5FF] hover:bg-[#D0EBFF] text-[#1971C2] border border-[#74C0FC] transition cursor-pointer">
+                                        Copy 1-Letter code
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="finalTranslationChain" class="bg-white border-2 border-[#E8D5C8] rounded-2xl p-2.5 text-xs sm:text-sm flex flex-wrap gap-1.5 max-h-24 overflow-y-auto seq-scroll">
+                                <!-- Translated amino acids rendered here -->
+                            </div>
+                        </div>
+
+                        <!-- Play Again Button -->
+                        <div class="pt-1 flex justify-end">
+                            <button id="restartBtn" class="btn-pusheen w-full sm:w-auto px-6 py-2.5 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                                Sequence Again
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Touch & Action Controls Below Canvas -->
+        <div class="w-full flex items-center justify-center gap-3 sm:gap-4 px-2">
+            <button id="duckBtn" class="btn-secondary flex-1 max-w-[170px] py-3 px-4 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center gap-2 select-none cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 13l-7 7-7-7m14-8l-7 7-7-7"/>
+                </svg>
+                Loaf / Duck
+            </button>
+            <button id="napBtn" class="btn-secondary flex-1 max-w-[150px] py-3 px-4 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center gap-2 select-none cursor-pointer" title="Pause / Resume (Enter)">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+                </svg>
+                <span id="napBtnLabel">Nap</span>
+            </button>
+            <button id="jumpBtn" class="btn-pusheen flex-1 max-w-[170px] py-3 px-4 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center gap-2 select-none cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 11l7-7 7 7M5 19l7-7 7 7"/>
+                </svg>
+                Jump!
+            </button>
+        </div>
+
+        <!-- Helpful Legend -->
+        <footer class="text-center text-xs text-[#9E887B] flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <span>🧬 <strong>A, T, G, C</strong> (+25) • <strong>ATG Block</strong> (+100) • <strong>CDS</strong> (+n×500)</span>
+            <span>🍪🍩🍕 <strong>Cookies, Donuts &amp; Pizzas</strong> (+50)</span>
+            <span>💀 <strong>Cacti</strong> &amp; <strong>Non-DNA (N, U, B, X, Y, Z)</strong> = Game Over</span>
+            <span>☢️ <strong>Mutagens (α, β, γ, Ψ, θ)</strong> = -1000 pts &amp; Point Mutation</span>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * PUSHEEN'S DNA SEQUENCING RUN
+         * - Starts with start codon ATG automatically in Pusheen's DNA sequence.
+         * - Collect A, T, G, C bases (appends to DNA chain + 25 pts) and Cookies (+50 pts).
+         * - Avoid Potted Cacti and invalid/mutagen characters (U, X, Z, B, N, ?, etc.).
+         * - Game Over displays points, 5' -> 3' nucleotide chain, Standard Genetic Code
+         *   translation, and highlights all Coding Sequences (CDS).
+         */
+
+        // ==========================================
+        // 1. GENETIC CODE & SEQUENCE ANALYZER
+        // ==========================================
+        const GENETIC_CODE = {
+            'TTT': 'Phe', 'TTC': 'Phe', 'TTA': 'Leu', 'TTG': 'Leu',
+            'CTT': 'Leu', 'CTC': 'Leu', 'CTA': 'Leu', 'CTG': 'Leu',
+            'ATT': 'Ile', 'ATC': 'Ile', 'ATA': 'Ile', 'ATG': 'Met',
+            'GTT': 'Val', 'GTC': 'Val', 'GTA': 'Val', 'GTG': 'Val',
+            'TCT': 'Ser', 'TCC': 'Ser', 'TCA': 'Ser', 'TCG': 'Ser',
+            'CCT': 'Pro', 'CCC': 'Pro', 'CCA': 'Pro', 'CCG': 'Pro',
+            'ACT': 'Thr', 'ACC': 'Thr', 'ACA': 'Thr', 'ACG': 'Thr',
+            'GCT': 'Ala', 'GCC': 'Ala', 'GCA': 'Ala', 'GCG': 'Ala',
+            'TAT': 'Tyr', 'TAC': 'Tyr', 'TAA': 'STOP', 'TAG': 'STOP',
+            'CAT': 'His', 'CAC': 'His', 'CAA': 'Gln', 'CAG': 'Gln',
+            'AAT': 'Asn', 'AAC': 'Asn', 'AAA': 'Lys', 'AAG': 'Lys',
+            'GAT': 'Asp', 'GAC': 'Asp', 'GAA': 'Glu', 'GAG': 'Glu',
+            'TGT': 'Cys', 'TGC': 'Cys', 'TGA': 'STOP', 'TGG': 'Trp',
+            'CGT': 'Arg', 'CGC': 'Arg', 'CGA': 'Arg', 'CGG': 'Arg',
+            'AGT': 'Ser', 'AGC': 'Ser', 'AGA': 'Arg', 'AGG': 'Arg',
+            'GGT': 'Gly', 'GGC': 'Gly', 'GGA': 'Gly', 'GGG': 'Gly'
+        };
+
+        const AA_THREE_TO_ONE = {
+            'Ala': 'A', 'Arg': 'R', 'Asn': 'N', 'Asp': 'D',
+            'Cys': 'C', 'Gln': 'Q', 'Glu': 'E', 'Gly': 'G',
+            'His': 'H', 'Ile': 'I', 'Leu': 'L', 'Lys': 'K',
+            'Met': 'M', 'Phe': 'F', 'Pro': 'P', 'Ser': 'S',
+            'Thr': 'T', 'Trp': 'W', 'Tyr': 'Y', 'Val': 'V',
+            'STOP': '*'
+        };
+
+        const BASE_STYLES = {
+            'A': { bg: '#D3F9D8', border: '#2B8A3E', text: '#1B5E20', badgeBg: 'bg-[#D3F9D8]', badgeBorder: 'border-[#40C057]', badgeText: 'text-[#1B5E20]' },
+            'T': { bg: '#FFE3E3', border: '#C92A2A', text: '#86181D', badgeBg: 'bg-[#FFE3E3]', badgeBorder: 'border-[#FA5252]', badgeText: 'text-[#9B1C1C]' },
+            'G': { bg: '#FFF3BF', border: '#E67700', text: '#8C4A00', badgeBg: 'bg-[#FFF3BF]', badgeBorder: 'border-[#FCC419]', badgeText: 'text-[#92400E]' },
+            'C': { bg: '#D0EBFF', border: '#1864AB', text: '#0B3D75', badgeBg: 'bg-[#D0EBFF]', badgeBorder: 'border-[#339AF0]', badgeText: 'text-[#1864AB]' }
+        };
+
+        /**
+         * Translates a 5'->3' DNA string into codons, amino acids, and identifies all
+         * Coding Sequences (CDS) starting at ATG and ending at TAA/TAG/TGA (or open at 3' end).
+         */
+        function analyzeSequence(dna) {
+            const codons = [];
+            const fullCodonCount = Math.floor(dna.length / 3);
+            const remainder = dna.slice(fullCodonCount * 3);
+
+            for (let i = 0; i < fullCodonCount; i++) {
+                const triplet = dna.slice(i * 3, i * 3 + 3);
+                const aa = GENETIC_CODE[triplet] || '???';
+                codons.push({
+                    index: i,
+                    triplet,
+                    aa,
+                    inCDS: false,
+                    cdsId: null,
+                    isStart: false,
+                    isStop: aa === 'STOP',
+                    isCompleteCDS: false
+                });
+            }
+
+            const cdsList = [];
+            let activeCDS = null;
+
+            for (let i = 0; i < codons.length; i++) {
+                const c = codons[i];
+                if (!activeCDS) {
+                    if (c.triplet === 'ATG') {
+                        activeCDS = {
+                            id: cdsList.length + 1,
+                            startCodonIdx: i,
+                            endCodonIdx: i,
+                            complete: false,
+                            aaCount: 1
+                        };
+                        c.inCDS = true;
+                        c.cdsId = activeCDS.id;
+                        c.isStart = true;
+                    }
+                } else {
+                    c.inCDS = true;
+                    c.cdsId = activeCDS.id;
+                    activeCDS.endCodonIdx = i;
+                    if (c.aa === 'STOP') {
+                        activeCDS.complete = true;
+                        cdsList.push(activeCDS);
+                        for (let k = activeCDS.startCodonIdx; k <= i; k++) {
+                            codons[k].isCompleteCDS = true;
+                        }
+                        activeCDS = null;
+                    } else {
+                        activeCDS.aaCount++;
+                    }
+                }
+            }
+
+            if (activeCDS) {
+                cdsList.push(activeCDS);
+            }
+
+            return { codons, remainder, cdsList };
+        }
+
+        // ==========================================
+        // 2. WEB AUDIO SOUND SYNTHESIZER (No external URLs)
+        // ==========================================
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playJump(isDouble = false) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                const startFreq = isDouble ? 480 : 320;
+                const endFreq = isDouble ? 860 : 620;
+                osc.frequency.setValueAtTime(startFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.14);
+
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            }
+
+            playCollect() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = [587.33, 880]; // D5 -> A5 chime
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+
+                    gain.gain.setValueAtTime(0.14, now + idx * 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.16);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.06);
+                    osc.stop(now + idx * 0.06 + 0.17);
+                });
+            }
+
+            playStopCodon(isCDSComplete = false) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = isCDSComplete ? [523.25, 659.25, 783.99, 1046.5] : [659.25, 523.25];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.075);
+
+                    gain.gain.setValueAtTime(0.16, now + idx * 0.075);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.22);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.075);
+                    osc.stop(now + idx * 0.075 + 0.23);
+                });
+            }
+
+            playStartCodon() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = [440, 554.37, 659.25, 880]; // A4 -> C#5 -> E5 -> A5
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+
+                    gain.gain.setValueAtTime(0.15, now + idx * 0.065);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.2);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.065);
+                    osc.stop(now + idx * 0.065 + 0.21);
+                });
+            }
+
+            playMutagenHit() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(240, now);
+                osc.frequency.linearRampToValueAtTime(110, now + 0.24);
+
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.26);
+            }
+
+            playMilestone() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+
+                    gain.gain.setValueAtTime(0.11, now + idx * 0.07);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.18);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.07);
+                    osc.stop(now + idx * 0.07 + 0.19);
+                });
+            }
+
+            playGameOver() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = [392, 349.23, 311.13, 261.63];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+
+                    gain.gain.setValueAtTime(0.09, now + idx * 0.11);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.2);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.11);
+                    osc.stop(now + idx * 0.11 + 0.22);
+                });
+            }
+        }
+
+        // ==========================================
+        // 3. PUSHEEN PLAYER CLASS
+        // ==========================================
+        class Pusheen {
+            constructor(groundY) {
+                this.x = 68;
+                this.groundY = groundY;
+                this.standWidth = 68;
+                this.standHeight = 52;
+                this.duckWidth = 76;
+                this.duckHeight = 32;
+
+                this.width = this.standWidth;
+                this.height = this.standHeight;
+                this.y = this.groundY - this.height;
+                this.vy = 0;
+
+                // Physics constants
+                this.gravity = 0.72;
+                this.jumpForce = -13.4;
+                this.doubleJumpForce = -11.4;
+                this.fastFallGravity = 1.65;
+                this.jumpsUsed = 0;
+                this.maxJumps = 2;
+
+                // States
+                this.isGrounded = true;
+                this.isDucking = false;
+                this.isDead = false;
+                this.runCycle = 0;
+            }
+
+            reset(groundY) {
+                this.groundY = groundY;
+                this.isDucking = false;
+                this.isDead = false;
+                this.width = this.standWidth;
+                this.height = this.standHeight;
+                this.y = this.groundY - this.height;
+                this.vy = 0;
+                this.jumpsUsed = 0;
+                this.isGrounded = true;
+                this.runCycle = 0;
+            }
+
+            jump(sound, onDoubleJump) {
+                if (this.isDead) return;
+                if (this.isGrounded) {
+                    this.isDucking = false;
+                    this.width = this.standWidth;
+                    this.height = this.standHeight;
+                    this.vy = this.jumpForce;
+                    this.isGrounded = false;
+                    this.jumpsUsed = 1;
+                    sound.playJump(false);
+                } else if (this.jumpsUsed < this.maxJumps) {
+                    this.isDucking = false;
+                    this.width = this.standWidth;
+                    this.height = this.standHeight;
+                    this.vy = this.doubleJumpForce;
+                    this.jumpsUsed++;
+                    sound.playJump(true);
+                    if (typeof onDoubleJump === 'function') {
+                        onDoubleJump(this.x + this.width / 2, this.y + this.height);
+                    }
+                }
+            }
+
+            setDuck(ducking) {
+                if (this.isDead) return;
+                this.isDucking = ducking;
+                if (this.isGrounded) {
+                    if (ducking) {
+                        this.width = this.duckWidth;
+                        this.height = this.duckHeight;
+                    } else {
+                        this.width = this.standWidth;
+                        this.height = this.standHeight;
+                    }
+                    this.y = this.groundY - this.height;
+                }
+            }
+
+            update(dtScale, speed) {
+                if (!this.isGrounded) {
+                    const grav = this.isDucking ? this.fastFallGravity : this.gravity;
+                    this.vy += grav * dtScale;
+                    this.y += this.vy * dtScale;
+
+                    if (this.y >= this.groundY - this.height) {
+                        this.y = this.groundY - this.height;
+                        this.vy = 0;
+                        this.isGrounded = true;
+                        this.jumpsUsed = 0;
+                        if (this.isDucking) {
+                            this.width = this.duckWidth;
+                            this.height = this.duckHeight;
+                            this.y = this.groundY - this.height;
+                        }
+                    }
+                } else {
+                    this.runCycle += speed * 0.045 * dtScale;
+                }
+            }
+
+            getHitbox() {
+                return {
+                    x: this.x + 10,
+                    y: this.y + 7,
+                    width: this.width - 20,
+                    height: this.height - 10
+                };
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                const bodyColor = '#A8A09A';
+                const stripeColor = '#6B625D';
+                const outlineColor = '#4F4039';
+                const blushColor = '#FF9AA2';
+
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                if (this.isDucking && this.isGrounded) {
+                    // --- LOAFING / DUCKING PUSHEEN ---
+                    ctx.fillStyle = bodyColor;
+                    ctx.strokeStyle = outlineColor;
+                    ctx.lineWidth = 3;
+
+                    // Striped Tail
+                    ctx.beginPath();
+                    ctx.moveTo(8, 22);
+                    ctx.quadraticCurveTo(-8, 16, -5, 25);
+                    ctx.quadraticCurveTo(-3, 30, 10, 28);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Squished Loaf Body + Ears
+                    ctx.beginPath();
+                    ctx.moveTo(12, 30);
+                    ctx.quadraticCurveTo(8, 14, 24, 12);
+                    ctx.lineTo(36, 12);
+                    ctx.lineTo(41, 4);
+                    ctx.lineTo(47, 11);
+                    ctx.quadraticCurveTo(53, 10, 58, 11);
+                    ctx.lineTo(63, 4);
+                    ctx.lineTo(67, 12);
+                    ctx.quadraticCurveTo(76, 17, 74, 27);
+                    ctx.quadraticCurveTo(73, 31, 64, 31);
+                    ctx.lineTo(14, 31);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Back stripes
+                    ctx.strokeStyle = stripeColor;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(23, 13); ctx.lineTo(23, 19);
+                    ctx.moveTo(29, 13); ctx.lineTo(29, 19);
+                    ctx.stroke();
+
+                    // Forehead stripes
+                    ctx.beginPath();
+                    ctx.moveTo(50, 11); ctx.lineTo(50, 15);
+                    ctx.moveTo(54, 11); ctx.lineTo(54, 15);
+                    ctx.stroke();
+
+                    // Happy closed eyes (^ ^)
+                    ctx.strokeStyle = outlineColor;
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    ctx.moveTo(43, 21); ctx.quadraticCurveTo(45.5, 18, 48, 21);
+                    ctx.moveTo(59, 21); ctx.quadraticCurveTo(61.5, 18, 64, 21);
+                    ctx.stroke();
+
+                    // Blush
+                    ctx.fillStyle = blushColor;
+                    ctx.beginPath();
+                    ctx.ellipse(42, 24, 3, 1.8, 0, 0, Math.PI * 2);
+                    ctx.ellipse(66, 24, 3, 1.8, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Cute :3 mouth
+                    ctx.strokeStyle = outlineColor;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(51, 22);
+                    ctx.quadraticCurveTo(52.5, 24.5, 54, 22);
+                    ctx.quadraticCurveTo(55.5, 24.5, 57, 22);
+                    ctx.stroke();
+
+                    // Whiskers
+                    ctx.beginPath();
+                    ctx.moveTo(37, 20); ctx.lineTo(31, 19);
+                    ctx.moveTo(37, 23); ctx.lineTo(31, 24);
+                    ctx.moveTo(69, 20); ctx.lineTo(75, 19);
+                    ctx.moveTo(69, 23); ctx.lineTo(75, 24);
+                    ctx.stroke();
+
+                } else {
+                    // --- RUNNING / JUMPING PUSHEEN ---
+                    const bob = this.isGrounded ? Math.sin(this.runCycle * 2) * 2 : 0;
+                    const legSwing = this.isGrounded ? Math.sin(this.runCycle) * 5 : 4;
+
+                    ctx.translate(0, bob);
+
+                    // Wagging Striped Tail
+                    const tailWag = Math.sin(this.runCycle * 1.5) * 4;
+                    ctx.fillStyle = bodyColor;
+                    ctx.strokeStyle = outlineColor;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(10, 34);
+                    ctx.quadraticCurveTo(-7, 26 + tailWag, -4, 36 + tailWag);
+                    ctx.quadraticCurveTo(-2, 43 + tailWag, 12, 41);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Tail stripes
+                    ctx.strokeStyle = stripeColor;
+                    ctx.lineWidth = 2.8;
+                    ctx.beginPath();
+                    ctx.moveTo(2, 32 + tailWag * 0.7);
+                    ctx.lineTo(1, 39 + tailWag * 0.7);
+                    ctx.stroke();
+
+                    // Back legs (animated)
+                    ctx.fillStyle = bodyColor;
+                    ctx.strokeStyle = outlineColor;
+                    ctx.lineWidth = 2.8;
+                    ctx.beginPath();
+                    ctx.roundRect(14 - legSwing * 0.6, 42, 8, 9, 4);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.roundRect(45 + legSwing * 0.6, 42, 8, 9, 4);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Main Chubby Cat Body & Ears
+                    ctx.fillStyle = bodyColor;
+                    ctx.strokeStyle = outlineColor;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(10, 32);
+                    ctx.quadraticCurveTo(10, 14, 28, 13);
+                    ctx.lineTo(34, 13);
+                    ctx.lineTo(37, 3);
+                    ctx.lineTo(43, 11);
+                    ctx.quadraticCurveTo(48, 10, 53, 11);
+                    ctx.lineTo(58, 3);
+                    ctx.lineTo(61, 13);
+                    ctx.quadraticCurveTo(68, 22, 66, 36);
+                    ctx.quadraticCurveTo(64, 46, 38, 46);
+                    ctx.quadraticCurveTo(10, 46, 10, 32);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Front paws (animated opposite phase)
+                    ctx.fillStyle = bodyColor;
+                    ctx.beginPath();
+                    ctx.roundRect(21 + legSwing * 0.7, 43, 8, 9, 4);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.roundRect(52 - legSwing * 0.7, 43, 8, 9, 4);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Back stripes
+                    ctx.strokeStyle = stripeColor;
+                    ctx.lineWidth = 3.2;
+                    ctx.beginPath();
+                    ctx.moveTo(20, 14); ctx.lineTo(20, 21);
+                    ctx.moveTo(26, 13); ctx.lineTo(26, 20);
+                    ctx.stroke();
+
+                    // Forehead stripes
+                    ctx.lineWidth = 2.6;
+                    ctx.beginPath();
+                    ctx.moveTo(45, 11); ctx.lineTo(45, 16);
+                    ctx.moveTo(49, 11); ctx.lineTo(49, 16);
+                    ctx.moveTo(53, 11); ctx.lineTo(53, 16);
+                    ctx.stroke();
+
+                    // Eyes & Expression
+                    ctx.fillStyle = outlineColor;
+                    ctx.strokeStyle = outlineColor;
+                    if (this.isDead) {
+                        // Dizzy X eyes when hitting obstacle
+                        ctx.lineWidth = 2.4;
+                        ctx.beginPath();
+                        ctx.moveTo(36, 20); ctx.lineTo(41, 25);
+                        ctx.moveTo(41, 20); ctx.lineTo(36, 25);
+                        ctx.moveTo(52, 20); ctx.lineTo(57, 25);
+                        ctx.moveTo(57, 20); ctx.lineTo(52, 25);
+                        ctx.stroke();
+
+                        // Wavy shocked mouth
+                        ctx.beginPath();
+                        ctx.arc(46.5, 26, 2.5, 0, Math.PI * 2);
+                        ctx.stroke();
+                    } else {
+                        // Cute round eyes
+                        ctx.beginPath();
+                        ctx.arc(38.5, 22.5, 2.4, 0, Math.PI * 2);
+                        ctx.arc(54.5, 22.5, 2.4, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Rosy cheeks
+                        ctx.fillStyle = blushColor;
+                        ctx.beginPath();
+                        ctx.ellipse(34.5, 26, 3.2, 1.8, 0, 0, Math.PI * 2);
+                        ctx.ellipse(58.5, 26, 3.2, 1.8, 0, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Cute cat mouth (:3)
+                        ctx.lineWidth = 2.2;
+                        ctx.beginPath();
+                        ctx.moveTo(43.5, 23.5);
+                        ctx.quadraticCurveTo(45, 26.5, 46.5, 23.5);
+                        ctx.quadraticCurveTo(48, 26.5, 49.5, 23.5);
+                        ctx.stroke();
+                    }
+
+                    // Whiskers
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(29, 21); ctx.lineTo(22, 19.5);
+                    ctx.moveTo(29, 24.5); ctx.lineTo(22, 25.5);
+                    ctx.moveTo(63, 21); ctx.lineTo(70, 19.5);
+                    ctx.moveTo(63, 24.5); ctx.lineTo(70, 25.5);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // ==========================================
+        // 4. OBSTACLES (Cacti, Non-DNA Letters, Mutagens) & COLLECTIBLES (A, T, G, C, ATG Blocks & Cookies)
+        // ==========================================
+        const NON_DNA_CHARS = ['N', 'U', 'B', 'X', 'Y', 'Z'];
+        const MUTAGEN_CHARS = ['α', 'β', 'γ', 'Ψ', 'θ'];
+
+        class Obstacle {
+            constructor(x, groundY, category, altitude = 'ground') {
+                this.x = x;
+                this.groundY = groundY;
+                this.category = category; // 'cactus', 'non_dna', 'mutagen'
+                this.altitude = altitude; // 'ground', 'mid', 'high'
+                this.animPhase = Math.random() * Math.PI * 2;
+                this.triggered = false; // Prevents mutagens from triggering multiple times on overlap
+
+                if (category === 'cactus') {
+                    this.width = 36;
+                    this.height = 50;
+                    this.y = groundY - this.height;
+                    this.label = 'Cactus';
+                    this.char = '';
+                } else if (category === 'non_dna') {
+                    this.char = NON_DNA_CHARS[Math.floor(Math.random() * NON_DNA_CHARS.length)];
+                    this.width = 40;
+                    this.height = 40;
+                    if (altitude === 'ground') this.y = groundY - this.height;
+                    else if (altitude === 'mid') this.y = groundY - 74;
+                    else this.y = groundY - 82;
+                    this.label = `Non-DNA Letter (${this.char})`;
+                } else {
+                    // Mutagen class (α, β, γ, Ψ, θ)
+                    this.char = MUTAGEN_CHARS[Math.floor(Math.random() * MUTAGEN_CHARS.length)];
+                    this.width = 40;
+                    this.height = 40;
+                    if (altitude === 'ground') this.y = groundY - this.height;
+                    else if (altitude === 'mid') this.y = groundY - 74;
+                    else this.y = groundY - 82;
+                    this.label = `Mutagen (${this.char})`;
+                }
+            }
+
+            update(speed, dtScale) {
+                this.x -= speed * dtScale;
+                this.animPhase += 0.1 * dtScale;
+            }
+
+            getHitbox() {
+                return {
+                    x: this.x + 6,
+                    y: this.y + 6,
+                    width: this.width - 12,
+                    height: this.height - 10
+                };
+            }
+
+            draw(ctx) {
+                ctx.save();
+                const outline = '#4F4039';
+
+                if (this.category === 'cactus') {
+                    // Cute Kawaii Potted Cactus
+                    const cx = this.x + this.width / 2;
+
+                    // Cactus body
+                    ctx.fillStyle = '#88D498';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.roundRect(cx - 10, this.y + 4, 20, 32, 10);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Little cactus arm
+                    ctx.beginPath();
+                    ctx.roundRect(cx + 8, this.y + 13, 10, 8, 4);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Cute pink flower on top
+                    ctx.fillStyle = '#FF8FA3';
+                    ctx.beginPath();
+                    ctx.arc(cx, this.y + 4, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Terracotta Pot
+                    ctx.fillStyle = '#F4A261';
+                    ctx.beginPath();
+                    ctx.moveTo(cx - 14, this.y + 32);
+                    ctx.lineTo(cx + 14, this.y + 32);
+                    ctx.lineTo(cx + 11, this.y + this.height);
+                    ctx.lineTo(cx - 11, this.y + this.height);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Cute eyes on pot
+                    ctx.fillStyle = outline;
+                    ctx.beginPath();
+                    ctx.arc(cx - 4, this.y + 40, 1.6, 0, Math.PI * 2);
+                    ctx.arc(cx + 4, this.y + 40, 1.6, 0, Math.PI * 2);
+                    ctx.fill();
+
+                } else if (this.category === 'non_dna') {
+                    // Lethal Non-DNA Letter Hazard (N, U, B, X, Y, Z) - Crimson Spiky Octagram
+                    const bob = (this.altitude !== 'ground') ? Math.sin(this.animPhase) * 3 : 0;
+                    const cx = this.x + this.width / 2;
+                    const cy = this.y + this.height / 2 + bob;
+                    const r = this.width / 2 - 1;
+
+                    ctx.fillStyle = 'rgba(224, 49, 49, 0.22)';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#FF6B6B';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.8;
+                    ctx.beginPath();
+                    const spikes = 8;
+                    for (let i = 0; i < spikes * 2; i++) {
+                        const rad = (i % 2 === 0) ? r + 2 : r - 3.5;
+                        const ang = (i * Math.PI) / spikes + this.animPhase * 0.25;
+                        const px = cx + Math.cos(ang) * rad;
+                        const py = cy + Math.sin(ang) * rad;
+                        if (i === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#C92A2A';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r - 6, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = 'bold 18px Fredoka, monospace, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(this.char, cx, cy + 1);
+
+                } else {
+                    // Mutagen Hazard (α, β, γ, Ψ, θ) - Glowing Violet Radiation Orb (-1000 pts & Base Mutation)
+                    const bob = (this.altitude !== 'ground') ? Math.sin(this.animPhase) * 3 : 0;
+                    const cx = this.x + this.width / 2;
+                    const cy = this.y + this.height / 2 + bob;
+                    const r = this.width / 2 - 1;
+
+                    if (this.triggered) ctx.globalAlpha = 0.45;
+
+                    // Pulsing purple radiation aura
+                    ctx.fillStyle = 'rgba(156, 54, 181, 0.25)';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r + 5 + Math.sin(this.animPhase * 1.5) * 2, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Wavy bio-mutagen badge
+                    ctx.fillStyle = '#BE4BDB';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.8;
+                    ctx.beginPath();
+                    const lobes = 6;
+                    for (let i = 0; i < lobes * 2; i++) {
+                        const rad = (i % 2 === 0) ? r + 1.5 : r - 2.5;
+                        const ang = (i * Math.PI) / lobes - this.animPhase * 0.3;
+                        const px = cx + Math.cos(ang) * rad;
+                        const py = cy + Math.sin(ang) * rad;
+                        if (i === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Inner deep violet core
+                    ctx.fillStyle = '#862E9C';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r - 6, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Greek Mutagen Symbol (α, β, γ, Ψ, θ)
+                    ctx.fillStyle = '#FFF3BF';
+                    ctx.font = 'bold 19px Fredoka, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(this.char, cx, cy + 1);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        class Collectible {
+            constructor(x, y, kind, baseChar = null) {
+                this.x = x;
+                this.y = y;
+                this.kind = kind; // 'nucleotide', 'cookie', 'donut', 'pizza', or 'atg_block'
+                this.baseChar = baseChar; // 'A', 'T', 'G', or 'C'
+                this.radius = kind === 'atg_block' ? 22 : 17;
+                this.collected = false;
+                this.bobPhase = Math.random() * Math.PI * 2;
+            }
+
+            update(speed, dtScale) {
+                this.x -= speed * dtScale;
+                this.bobPhase += 0.1 * dtScale;
+            }
+
+            draw(ctx) {
+                if (this.collected) return;
+                const cy = this.y + Math.sin(this.bobPhase) * 4;
+                const outline = '#4F4039';
+
+                ctx.save();
+
+                if (this.kind === 'atg_block') {
+                    // High-Altitude Golden/Emerald Start Codon [ATG] Block (+100 pts)
+                    const w = 54;
+                    const h = 30;
+                    const bx = this.x - w / 2;
+                    const by = cy - h / 2;
+
+                    // Radiant aura
+                    ctx.fillStyle = 'rgba(32, 201, 151, 0.28)';
+                    ctx.beginPath();
+                    ctx.roundRect(bx - 5, by - 5, w + 10, h + 10, 14);
+                    ctx.fill();
+
+                    // Block body
+                    const grad = ctx.createLinearGradient(bx, by, bx, by + h);
+                    grad.addColorStop(0, '#96F2D7');
+                    grad.addColorStop(1, '#38D9A9');
+                    ctx.fillStyle = grad;
+                    ctx.strokeStyle = '#087F5B';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.roundRect(bx, by, w, h, 10);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Inner highlight
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+                    ctx.beginPath();
+                    ctx.roundRect(bx + 4, by + 3, w - 8, 7, 4);
+                    ctx.fill();
+
+                    // ATG Label
+                    ctx.fillStyle = '#065F46';
+                    ctx.font = 'bold 16px Fredoka, monospace, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('ATG', this.x, cy + 1);
+
+                } else if (this.kind === 'nucleotide') {
+                    const style = BASE_STYLES[this.baseChar];
+
+                    // Soft pastel glow
+                    ctx.fillStyle = style.bg;
+                    ctx.globalAlpha = 0.55;
+                    ctx.beginPath();
+                    ctx.arc(this.x, cy, this.radius + 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+
+                    // Nucleotide bubble/capsule
+                    ctx.fillStyle = style.bg;
+                    ctx.strokeStyle = style.border;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(this.x, cy, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Top highlight reflection
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+                    ctx.beginPath();
+                    ctx.ellipse(this.x - 5, cy - 7, 5, 2.5, -0.5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Base Letter (A, T, G, or C)
+                    ctx.fillStyle = style.text;
+                    ctx.font = 'bold 19px Fredoka, monospace, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(this.baseChar, this.x, cy + 1);
+
+                } else if (this.kind === 'donut') {
+                    // Strawberry Frosted Sprinkled Donut (+50 bonus points!)
+                    ctx.fillStyle = 'rgba(255, 143, 163, 0.35)';
+                    ctx.beginPath();
+                    ctx.arc(this.x, cy, this.radius + 5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Golden fried dough base
+                    ctx.fillStyle = '#F3C178';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.8;
+                    ctx.beginPath();
+                    ctx.arc(this.x, cy, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Pink strawberry icing wave
+                    ctx.fillStyle = '#FF8FA3';
+                    ctx.beginPath();
+                    ctx.arc(this.x, cy - 1, this.radius - 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Center donut hole
+                    ctx.fillStyle = '#FFF9F2';
+                    ctx.beginPath();
+                    ctx.arc(this.x, cy, 5.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Rainbow sprinkles
+                    const sprinkles = [
+                        [-8, -7, '#FFF3BF', 0.4],
+                        [7, -8, '#74C0FC', -0.5],
+                        [-9, 5, '#8CE99A', -0.3],
+                        [8, 6, '#FFF3BF', 0.6],
+                        [0, -11, '#E599F7', 0.1]
+                    ];
+                    sprinkles.forEach(([dx, dy, col, ang]) => {
+                        ctx.save();
+                        ctx.translate(this.x + dx, cy + dy);
+                        ctx.rotate(ang);
+                        ctx.fillStyle = col;
+                        ctx.beginPath();
+                        ctx.roundRect(-2.5, -1.2, 5, 2.4, 1.2);
+                        ctx.fill();
+                        ctx.restore();
+                    });
+
+                } else if (this.kind === 'pizza') {
+                    // Cheesy Pepperoni Pizza Slice (+50 bonus points!)
+                    ctx.fillStyle = 'rgba(255, 212, 59, 0.35)';
+                    ctx.beginPath();
+                    ctx.arc(this.x, cy, this.radius + 5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Cheesy triangle slice pointing right/down-right
+                    ctx.fillStyle = '#FFD43B';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.8;
+                    ctx.beginPath();
+                    ctx.moveTo(this.x - 13, cy - 13);
+                    ctx.lineTo(this.x + 16, cy + 2);
+                    ctx.lineTo(this.x - 11, cy + 15);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Golden-brown crust along left edge
+                    ctx.fillStyle = '#E69D45';
+                    ctx.beginPath();
+                    ctx.roundRect(this.x - 15, cy - 14, 6.5, 30, 3.5);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Pepperoni slices
+                    ctx.fillStyle = '#E03131';
+                    const pepperonis = [
+                        [-4, -4, 3.2],
+                        [4, 2, 2.8],
+                        [-4, 7, 3.0]
+                    ];
+                    pepperonis.forEach(([dx, dy, r]) => {
+                        ctx.beginPath();
+                        ctx.arc(this.x + dx, cy + dy, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                } else {
+                    // Chocolate Chip Cookie (+50 bonus points!)
+                    ctx.fillStyle = 'rgba(255, 212, 128, 0.4)';
+                    ctx.beginPath();
+                    ctx.arc(this.x, cy, this.radius + 5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Cookie base
+                    ctx.fillStyle = '#E6A15C';
+                    ctx.strokeStyle = outline;
+                    ctx.lineWidth = 2.8;
+                    ctx.beginPath();
+                    ctx.arc(this.x, cy, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Inner warm cookie shading
+                    ctx.fillStyle = '#F0B67F';
+                    ctx.beginPath();
+                    ctx.arc(this.x - 2, cy - 2, this.radius - 4, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Chocolate chips
+                    ctx.fillStyle = '#5C3A21';
+                    const chips = [
+                        [-6, -5, 2.6],
+                        [5, -6, 2.4],
+                        [-3, 5, 2.8],
+                        [6, 4, 2.5],
+                        [0, -1, 2.2]
+                    ];
+                    chips.forEach(([dx, dy, r]) => {
+                        ctx.beginPath();
+                        ctx.arc(this.x + dx, cy + dy, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
+
+                ctx.restore();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, text = null, textColor = '#FF6B8B') {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 3;
+                this.vy = -1.6 - Math.random() * 2;
+                this.alpha = 1;
+                this.text = text;
+                this.textColor = textColor;
+                this.size = 6 + Math.random() * 4;
+                this.color = ['#FF8FA3', '#FFD166', '#A0C4FF', '#8CE99A'][Math.floor(Math.random() * 4)];
+            }
+
+            update(dtScale) {
+                this.x += this.vx * dtScale;
+                this.y += this.vy * dtScale;
+                this.alpha -= 0.024 * dtScale;
+            }
+
+            draw(ctx) {
+                if (this.alpha <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                if (this.text) {
+                    ctx.font = 'bold 16px Fredoka, sans-serif';
+                    ctx.fillStyle = this.textColor;
+                    ctx.strokeStyle = '#FFFFFF';
+                    ctx.lineWidth = 3;
+                    ctx.strokeText(this.text, this.x, this.y);
+                    ctx.fillText(this.text, this.x, this.y);
+                } else {
+                    // Draw a tiny pastel heart
+                    ctx.fillStyle = this.color;
+                    const s = this.size;
+                    ctx.beginPath();
+                    ctx.moveTo(this.x, this.y);
+                    ctx.bezierCurveTo(this.x - s / 2, this.y - s / 2, this.x - s, this.y + s / 3, this.x, this.y + s);
+                    ctx.bezierCurveTo(this.x + s, this.y + s / 3, this.x + s / 2, this.y - s / 2, this.x, this.y);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        // ==========================================
+        // 5. MAIN GAME CONTROLLER
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+
+        // UI Elements
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const highScoreDisplay = document.getElementById('highScoreDisplay');
+        const liveSequenceBar = document.getElementById('liveSequenceBar');
+        const ntCountBadge = document.getElementById('ntCountBadge');
+        const livePolypeptideBar = document.getElementById('livePolypeptideBar');
+        const aaCountBadge = document.getElementById('aaCountBadge');
+        const codonToastContainer = document.getElementById('codonToastContainer');
+        const startOverlay = document.getElementById('startOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const deathReasonLabel = document.getElementById('deathReasonLabel');
+        const finalScoreEl = document.getElementById('finalScore');
+        const finalHighScoreEl = document.getElementById('finalHighScore');
+        const finalLengthEl = document.getElementById('finalLength');
+        const cdsStatusBanner = document.getElementById('cdsStatusBanner');
+        const finalNucleotideChainEl = document.getElementById('finalNucleotideChain');
+        const finalTranslationChainEl = document.getElementById('finalTranslationChain');
+        const trailingBasesNoteEl = document.getElementById('trailingBasesNote');
+        const copyDnaBtn = document.getElementById('copyDnaBtn');
+        const copyPep3Btn = document.getElementById('copyPep3Btn');
+        const copyPep1Btn = document.getElementById('copyPep1Btn');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const headerRestartBtn = document.getElementById('headerRestartBtn');
+        const jumpBtn = document.getElementById('jumpBtn');
+        const duckBtn = document.getElementById('duckBtn');
+        const napBtn = document.getElementById('napBtn');
+        const napBtnLabel = document.getElementById('napBtnLabel');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const playIcon = document.getElementById('playIcon');
+        const pauseOverlay = document.getElementById('pauseOverlay');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const muteBtn = document.getElementById('muteBtn');
+        const soundOnIcon = document.getElementById('soundOnIcon');
+        const soundOffIcon = document.getElementById('soundOffIcon');
+
+        const sound = new SoundFX();
+
+        // Game State
+        let width = 800;
+        let height = 320;
+        let groundY = 265;
+        let isRunning = false;
+        let isPaused = false;
+        let isGameOver = false;
+        let gameOverTimestamp = 0; // Cooldown guard against accidental immediate restarts
+        let score = 0;
+        let distanceWalked = 0; // Tracks total horizontal distance traveled for consistent speed scaling
+        let highScore = parseInt(localStorage.getItem('pusheen_nucleotide_highscore') || '0', 10);
+        let lastMilestone = 0;
+        let gameSpeed = 3.6;
+        let nightFactor = 0; // 0 = full day, 1 = full night
+
+        // Nucleotide Sequence State (Starts automatically with Start Codon ATG!)
+        let collectedSequence = 'ATG';
+        let mutatedIndices = new Set(); // Tracks nucleotide positions mutated by Mutagens (α, β, γ, Ψ, θ)
+        let notifiedStopCodonCount = 0;
+        let notifiedStartCodonCount = 1; // Initial ATG at index 0 is already active at start
+
+        // World Elements
+        const pusheen = new Pusheen(groundY);
+        let obstacles = [];
+        let collectibles = [];
+        let particles = [];
+        let clouds = [];
+        let stars = [];
+        let pebbles = [];
+        let nextSpawnDistance = 260;
+        let distanceSinceSpawn = 0;
+        let spawnCounter = 0;
+
+        // Resize canvas smoothly with DPR support
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = rect.width;
+            height = rect.height;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            groundY = Math.round(height - 46);
+            pusheen.groundY = groundY;
+            if (pusheen.isGrounded) {
+                pusheen.y = groundY - pusheen.height;
+            }
+        }
+
+        function initEnvironment() {
+            clouds = [];
+            for (let i = 0; i < 5; i++) {
+                clouds.push({
+                    x: Math.random() * width,
+                    y: 30 + Math.random() * 85,
+                    scale: 0.7 + Math.random() * 0.5,
+                    speed: 0.4 + Math.random() * 0.4
+                });
+            }
+
+            stars = [];
+            for (let i = 0; i < 28; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: 18 + Math.random() * (groundY - 70),
+                    size: 1.5 + Math.random() * 2.2,
+                    twinkle: Math.random() * Math.PI * 2
+                });
+            }
+
+            pebbles = [];
+            for (let i = 0; i < 24; i++) {
+                pebbles.push({
+                    x: Math.random() * width,
+                    y: groundY + 8 + Math.random() * 28,
+                    w: 4 + Math.random() * 8
+                });
+            }
+        }
+
+        function formatScore(num) {
+            return Math.floor(num).toString().padStart(5, '0');
+        }
+
+        function updateScoreUI() {
+            scoreDisplay.textContent = formatScore(score);
+            highScoreDisplay.textContent = formatScore(highScore);
+        }
+
+        /**
+         * Updates the live 5' -> 3' DNA bar and translated polypeptide chain above the game canvas
+         */
+        function renderLiveSequenceHUD() {
+            ntCountBadge.textContent = `${collectedSequence.length} nt`;
+            liveSequenceBar.innerHTML = '';
+
+            for (let i = 0; i < collectedSequence.length; i++) {
+                if (i > 0 && i % 3 === 0) {
+                    const sep = document.createElement('span');
+                    sep.className = 'text-[#D4B9A7] mx-0.5 select-none';
+                    sep.textContent = '·';
+                    liveSequenceBar.appendChild(sep);
+                }
+
+                const base = collectedSequence[i];
+                const isMutated = mutatedIndices.has(i);
+                const st = BASE_STYLES[base];
+                const pill = document.createElement('span');
+
+                if (isMutated) {
+                    pill.className = 'inline-flex items-center justify-center w-5 h-5 rounded-md border-2 bg-[#F3D9FA] border-[#9C36B5] text-[#671E7A] shrink-0';
+                    pill.title = `Mutated nucleotide at position ${i + 1} (${base})`;
+                } else {
+                    pill.className = `inline-flex items-center justify-center w-5 h-5 rounded-md border ${st.badgeBg} ${st.badgeBorder} ${st.badgeText} shrink-0`;
+                    if (i < 3) {
+                        pill.title = 'Initial Start Codon (ATG)';
+                    }
+                }
+                pill.textContent = base;
+                liveSequenceBar.appendChild(pill);
+            }
+
+            // Auto-scroll to show newest collected bases at the 3' end
+            liveSequenceBar.scrollLeft = liveSequenceBar.scrollWidth;
+
+            // Update Live Polypeptide Chain row
+            const { codons, remainder } = analyzeSequence(collectedSequence);
+            const aaResidues = codons.filter(c => c.aa !== 'STOP');
+            aaCountBadge.textContent = `${aaResidues.length} aa`;
+            livePolypeptideBar.innerHTML = '';
+
+            codons.forEach((c, idx) => {
+                if (idx > 0) {
+                    const dash = document.createElement('span');
+                    dash.className = 'text-[#D4B9A7] select-none';
+                    dash.textContent = '-';
+                    livePolypeptideBar.appendChild(dash);
+                }
+
+                const codonMutated = mutatedIndices.has(idx * 3) || mutatedIndices.has(idx * 3 + 1) || mutatedIndices.has(idx * 3 + 2);
+                const chip = document.createElement('span');
+                if (codonMutated) {
+                    chip.className = 'inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#F3D9FA] border-2 border-[#9C36B5] text-[#671E7A] shrink-0';
+                    chip.textContent = `${c.aa}*`;
+                } else if (c.isStop) {
+                    chip.className = 'inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#FFE3E3] border border-[#FA5252] text-[#9B1C1C] shrink-0';
+                    chip.textContent = 'STOP';
+                } else if (c.inCDS) {
+                    chip.className = 'inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#D3F9D8] border border-[#40C057] text-[#1B5E20] shrink-0';
+                    chip.textContent = c.aa;
+                } else {
+                    chip.className = 'inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#F8F9FA] border border-[#DEE2E6] text-[#868E96] shrink-0';
+                    chip.textContent = c.aa;
+                }
+                chip.title = `${c.triplet} → ${c.aa} (${AA_THREE_TO_ONE[c.aa] || '?'})${codonMutated ? ' [Mutated]' : ''}`;
+                livePolypeptideBar.appendChild(chip);
+            });
+
+            if (remainder.length > 0) {
+                const pending = document.createElement('span');
+                pending.className = 'inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#FFF9F5] border border-dashed border-[#D4B9A7] text-[#9E887B] font-mono text-[11px] shrink-0';
+                pending.textContent = `${remainder}…`;
+                pending.title = 'Incomplete codon in progress';
+                livePolypeptideBar.appendChild(pending);
+            }
+
+            livePolypeptideBar.scrollLeft = livePolypeptideBar.scrollWidth;
+        }
+
+        /**
+         * Copies text to clipboard using a temporary textarea and document.execCommand('copy')
+         */
+        function copySequenceToClipboard(text, btnEl, defaultLabel) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                btnEl.textContent = 'Copied!';
+                setTimeout(() => {
+                    btnEl.textContent = defaultLabel;
+                }, 1600);
+            } catch (err) {
+                btnEl.textContent = 'Failed';
+                setTimeout(() => {
+                    btnEl.textContent = defaultLabel;
+                }, 1600);
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        /**
+         * Displays an animated in-game notification banner when a Stop Codon (TAA, TAG, TGA) is reached.
+         */
+        function showStopCodonNotification(stopCodonObj, completedCDSObj, cdsBonus = 0) {
+            const toast = document.createElement('div');
+            const isCDSComplete = Boolean(completedCDSObj);
+
+            toast.className = `toast-animate pointer-events-none flex items-center gap-2 px-4 py-2 rounded-2xl border-2 shadow-lg text-xs sm:text-sm font-bold ${
+                isCDSComplete
+                    ? 'bg-[#FFF0F6] border-[#F06595] text-[#A61E4D]'
+                    : 'bg-[#FFF9DB] border-[#FCC419] text-[#92400E]'
+            }`;
+
+            const badge = `<span class="font-mono px-1.5 py-0.5 rounded-md border ${
+                isCDSComplete
+                    ? 'bg-[#FFE3E3] border-[#FA5252] text-[#9B1C1C]'
+                    : 'bg-white border-[#F59F00] text-[#92400E]'
+            }">${stopCodonObj.triplet}</span>`;
+
+            const message = isCDSComplete
+                ? `<span>Stop Codon Reached! CDS #${completedCDSObj.id} (${completedCDSObj.aaCount} aa) Complete (+${cdsBonus} pts)!</span>`
+                : `<span>Stop Codon (${stopCodonObj.triplet}) Detected!</span>`;
+
+            toast.innerHTML = `${badge}${message}`;
+            codonToastContainer.innerHTML = '';
+            codonToastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                if (toast.parentNode === codonToastContainer) {
+                    codonToastContainer.removeChild(toast);
+                }
+            }, 2850);
+        }
+// ... existing code ... -->
+        function checkCodonEvents() {
+            const { codons, cdsList } = analyzeSequence(collectedSequence);
+            const stopCodons = codons.filter(c => c.aa === 'STOP');
+            const startCodons = codons.filter(c => c.isStart);
+
+            if (stopCodons.length > notifiedStopCodonCount) {
+                notifiedStopCodonCount = stopCodons.length;
+                const latestStop = stopCodons[stopCodons.length - 1];
+                const completedCDS = latestStop.isCompleteCDS
+                    ? cdsList.find(cds => cds.id === latestStop.cdsId)
+                    : null;
+
+                let cdsBonus = 0;
+                if (completedCDS) {
+                    cdsBonus = completedCDS.aaCount * 500;
+                    score += cdsBonus;
+                    updateScoreUI();
+                }
+
+                sound.playStopCodon(Boolean(completedCDS));
+                showStopCodonNotification(latestStop, completedCDS, cdsBonus);
+
+                for (let k = 0; k < 6; k++) {
+                    particles.push(new Particle(pusheen.x + 32, pusheen.y + 8));
+                }
+                particles.push(new Particle(
+                    pusheen.x + 12,
+                    pusheen.y - 16,
+                    completedCDS ? `CDS #${completedCDS.id} +${cdsBonus}!` : `STOP (${latestStop.triplet})!`,
+                    completedCDS ? '#D6336C' : '#E67700'
+                ));
+            } else if (startCodons.length > notifiedStartCodonCount) {
+                notifiedStartCodonCount = startCodons.length;
+                const latestStart = startCodons[startCodons.length - 1];
+                const newCDS = cdsList.find(cds => cds.id === latestStart.cdsId) || { id: startCodons.length };
+
+                sound.playStartCodon();
+                showNewStartCodonNotification(newCDS);
+
+                for (let k = 0; k < 6; k++) {
+                    particles.push(new Particle(pusheen.x + 32, pusheen.y + 8));
+                }
+                particles.push(new Particle(
+                    pusheen.x + 12,
+                    pusheen.y - 16,
+                    `New CDS #${newCDS.id} (ATG)!`,
+                    '#0CA678'
+                ));
+            }
+        }
+
+        /**
+         * Displays an animated in-game notification banner when a new in-frame Start Codon (ATG) begins a new CDS.
+         */
+        function showNewStartCodonNotification(cdsObj) {
+            const toast = document.createElement('div');
+            toast.className = 'toast-animate pointer-events-none flex items-center gap-2 px-4 py-2 rounded-2xl border-2 shadow-lg text-xs sm:text-sm font-bold bg-[#E6FCF5] border-[#20C997] text-[#087F5B]';
+
+            toast.innerHTML = `
+                <span class="font-mono px-1.5 py-0.5 rounded-md border bg-[#D3F9D8] border-[#40C057] text-[#1B5E20]">ATG</span>
+                <span>New Start Codon Formed! Initiating CDS #${cdsObj.id} (Met)</span>
+            `;
+
+            codonToastContainer.innerHTML = '';
+            codonToastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                if (toast.parentNode === codonToastContainer) {
+                    codonToastContainer.removeChild(toast);
+                }
+            }, 2850);
+        }
+
+        /**
+         * Triggers a point mutation on the last harvested nucleotide when Pusheen hits a Mutagen (α, β, γ, Ψ, θ)
+         */
+        function applyMutagenHit(obs) {
+            obs.triggered = true;
+            sound.playMutagenHit();
+
+            score = Math.max(0, score - 1000);
+            updateScoreUI();
+
+            const targetIdx = collectedSequence.length - 1;
+            const oldBase = collectedSequence[targetIdx];
+            const alternatives = ['A', 'T', 'G', 'C'].filter(b => b !== oldBase);
+            const newBase = alternatives[Math.floor(Math.random() * alternatives.length)];
+
+            collectedSequence =
+                collectedSequence.slice(0, targetIdx) +
+                newBase +
+                collectedSequence.slice(targetIdx + 1);
+            mutatedIndices.add(targetIdx);
+
+            // Re-sync codon counters after mutation so future codon completions trigger cleanly
+            const { codons } = analyzeSequence(collectedSequence);
+            notifiedStopCodonCount = codons.filter(c => c.aa === 'STOP').length;
+            notifiedStartCodonCount = codons.filter(c => c.isStart).length;
+
+            renderLiveSequenceHUD();
+
+            particles.push(new Particle(
+                pusheen.x + 12,
+                pusheen.y - 16,
+                `Mutagen ${obs.char}! -1000 & ${oldBase}→${newBase}`,
+                '#9C36B5'
+            ));
+        }
+
+        function spawnWave() {
+            spawnCounter++;
+            const validBases = ['A', 'T', 'G', 'C'];
+            const snacks = ['cookie', 'donut', 'pizza'];
+
+            // Periodically spawn a high-altitude ATG Start Codon Block (+100 pts, requires double jump)
+            if (spawnCounter % 5 === 0) {
+                collectibles.push(new Collectible(width + 70, groundY - 168, 'atg_block'));
+                if (Math.random() < 0.65) {
+                    obstacles.push(new Obstacle(width + 70, groundY, 'cactus', 'ground'));
+                }
+                nextSpawnDistance = 420;
+                return;
+            }
+
+            // Every 3rd wave spawns a tasty snack (Cookie, Donut, or Pizza)
+            const spawnSnack = (spawnCounter % 3 === 0);
+
+            // Early game has a higher chance of obstacle-free nucleotide streaks for a gentle start
+            const safeStreakChance = distanceWalked < 1500 ? 0.52 : (distanceWalked < 3500 ? 0.25 : 0.08);
+            if (Math.random() < safeStreakChance) {
+                const count = 2 + Math.floor(Math.random() * 2);
+                for (let i = 0; i < count; i++) {
+                    const base = validBases[Math.floor(Math.random() * validBases.length)];
+                    collectibles.push(new Collectible(width + 40 + i * 54, groundY - 28, 'nucleotide', base));
+                }
+                nextSpawnDistance = 320 + count * 50;
+                return;
+            }
+
+            // Choose among the 3 obstacle classes: Cactus, Non-DNA letters, and Mutagens
+            const pool = [
+                { category: 'cactus', altitude: 'ground' },
+                { category: 'non_dna', altitude: 'ground' }
+            ];
+            if (distanceWalked > 1800) {
+                pool.push({ category: 'mutagen', altitude: 'ground' });
+            }
+            if (distanceWalked > 2800) {
+                pool.push({ category: 'non_dna', altitude: 'mid' });
+                pool.push({ category: 'mutagen', altitude: 'mid' });
+            }
+            if (distanceWalked > 4800) {
+                pool.push({ category: 'non_dna', altitude: 'high' });
+                pool.push({ category: 'mutagen', altitude: 'high' });
+            }
+
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+            const obs = new Obstacle(width + 50, groundY, chosen.category, chosen.altitude);
+            obstacles.push(obs);
+
+            let collectibleY = groundY - 96;
+            if (chosen.altitude === 'mid' || chosen.altitude === 'high') {
+                collectibleY = groundY - 28;
+            }
+
+            if (spawnSnack) {
+                const snackKind = snacks[Math.floor(Math.random() * snacks.length)];
+                collectibles.push(new Collectible(width + 50 + obs.width / 2, collectibleY, snackKind));
+            } else {
+                const base = validBases[Math.floor(Math.random() * validBases.length)];
+                collectibles.push(new Collectible(width + 50 + obs.width / 2, collectibleY, 'nucleotide', base));
+            }
+
+            // Generous spacing early on (~460-640px), tightening gradually with distance traveled
+            const difficultyRatio = Math.min(1, distanceWalked / 14000);
+            const minGap = 460 - difficultyRatio * 215;
+            const variance = 180 - difficultyRatio * 65;
+            nextSpawnDistance = minGap + Math.random() * variance;
+        }
+
+        function checkAABB(a, b) {
+            return (
+                a.x < b.x + b.width &&
+                a.x + a.width > b.x &&
+                a.y < b.y + b.height &&
+                a.y + a.height > b.y
+            );
+        }
+
+        function lerpColor(hex1, hex2, t) {
+            const c1 = parseInt(hex1.slice(1), 16);
+            const c2 = parseInt(hex2.slice(1), 16);
+            const r1 = (c1 >> 16) & 255, g1 = (c1 >> 8) & 255, b1 = c1 & 255;
+            const r2 = (c2 >> 16) & 255, g2 = (c2 >> 8) & 255, b2 = c2 & 255;
+            const r = Math.round(r1 + (r2 - r1) * t);
+            const g = Math.round(g1 + (g2 - g1) * t);
+            const b = Math.round(b1 + (b2 - b1) * t);
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function drawBackground(dtScale) {
+            const cyclePos = Math.floor(distanceWalked / 5500) % 2;
+            const targetNight = cyclePos === 1 ? 1 : 0;
+            nightFactor += (targetNight - nightFactor) * 0.02 * dtScale;
+
+            const skyTop = lerpColor('#FFF6EC', '#231E3D', nightFactor);
+            const skyBottom = lerpColor('#FFE8EC', '#3A315E', nightFactor);
+            const grad = ctx.createLinearGradient(0, 0, 0, groundY);
+            grad.addColorStop(0, skyTop);
+            grad.addColorStop(1, skyBottom);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, groundY);
+
+            if (nightFactor > 0.05) {
+                ctx.save();
+                stars.forEach(s => {
+                    if (isRunning && !isPaused) {
+                        s.twinkle += 0.05 * dtScale;
+                    }
+                    const alpha = nightFactor * (0.4 + 0.6 * Math.abs(Math.sin(s.twinkle)));
+                    ctx.fillStyle = `rgba(255, 245, 190, ${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                ctx.fillStyle = `rgba(255, 243, 176, ${nightFactor})`;
+                ctx.beginPath();
+                ctx.arc(width - 90, 52, 18, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            ctx.save();
+            const cloudColor = nightFactor > 0.5 ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.85)';
+            ctx.fillStyle = cloudColor;
+            clouds.forEach(c => {
+                if (isRunning && !isPaused) {
+                    c.x -= c.speed * dtScale;
+                    if (c.x < -90) c.x = width + 70;
+                }
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 16 * c.scale, 0, Math.PI * 2);
+                ctx.arc(c.x + 15 * c.scale, c.y - 6 * c.scale, 20 * c.scale, 0, Math.PI * 2);
+                ctx.arc(c.x + 33 * c.scale, c.y, 15 * c.scale, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+
+            ctx.fillStyle = lerpColor('#F7E3D4', '#2E2847', nightFactor);
+            ctx.fillRect(0, groundY, width, height - groundY);
+
+            ctx.strokeStyle = lerpColor('#8C766A', '#9E93C9', nightFactor);
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(width, groundY);
+            ctx.stroke();
+
+            ctx.fillStyle = lerpColor('#DFC4B2', '#473E6B', nightFactor);
+            pebbles.forEach(p => {
+                if (isRunning && !isPaused) {
+                    p.x -= gameSpeed * dtScale;
+                    if (p.x < -15) p.x = width + 10;
+                }
+                ctx.beginPath();
+                ctx.roundRect(p.x, p.y, p.w, 3, 1.5);
+                ctx.fill();
+            });
+        }
+
+        function updatePauseUI() {
+            pauseOverlay.classList.toggle('hidden', !isPaused);
+            pauseIcon.classList.toggle('hidden', isPaused);
+            playIcon.classList.toggle('hidden', !isPaused);
+            napBtnLabel.textContent = isPaused ? 'Wake Up' : 'Nap';
+        }
+
+        function setPaused(paused) {
+            if (!isRunning || isGameOver) return;
+            isPaused = paused;
+            if (isPaused) {
+                pusheen.setDuck(false);
+            }
+            updatePauseUI();
+        }
+
+        function togglePause() {
+            if (!isRunning || isGameOver) return;
+            setPaused(!isPaused);
+        }
+
+        function startGame() {
+            sound.init();
+            isRunning = true;
+            isPaused = false;
+            isGameOver = false;
+            score = 0;
+            distanceWalked = 0;
+            lastMilestone = 0;
+            gameSpeed = 3.6;
+            nightFactor = 0;
+            obstacles = [];
+            collectibles = [];
+            particles = [];
+            distanceSinceSpawn = 0;
+            nextSpawnDistance = 340;
+            spawnCounter = 0;
+
+            collectedSequence = 'ATG';
+            mutatedIndices = new Set();
+            notifiedStopCodonCount = 0;
+            notifiedStartCodonCount = 1;
+            codonToastContainer.innerHTML = '';
+            renderLiveSequenceHUD();
+
+            pusheen.reset(groundY);
+            startOverlay.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+            pauseBtn.classList.remove('hidden');
+            updatePauseUI();
+            updateScoreUI();
+        }
+
+        function renderGameOverSummary(reasonText) {
+            deathReasonLabel.textContent = reasonText;
+            finalScoreEl.textContent = Math.floor(score);
+            finalHighScoreEl.textContent = Math.floor(highScore);
+            finalLengthEl.textContent = `${collectedSequence.length} nt`;
+
+            const { codons, remainder, cdsList } = analyzeSequence(collectedSequence);
+            const completeCDSCount = cdsList.filter(c => c.complete).length;
+
+            if (cdsList.length === 0) {
+                cdsStatusBanner.className = 'rounded-2xl px-3 py-2 text-xs sm:text-sm font-semibold flex flex-wrap items-center justify-between gap-2 border-2 bg-[#FFF3BF] border-[#FCC419] text-[#92400E]';
+                cdsStatusBanner.innerHTML = `<span>No intact CDS detected (initial ATG was mutated or incomplete).</span>`;
+            } else if (completeCDSCount > 0) {
+                const summary = cdsList
+                    .map(c => `CDS #${c.id}: ${c.aaCount} aa (${c.complete ? 'Complete w/ STOP' : 'Open 3\' end'})`)
+                    .join(' • ');
+                cdsStatusBanner.className = 'rounded-2xl px-3 py-2 text-xs sm:text-sm font-semibold flex flex-wrap items-center justify-between gap-2 border-2 bg-[#D3F9D8] border-[#40C057] text-[#1B5E20]';
+                cdsStatusBanner.innerHTML = `<span>🎉 ${cdsList.length} Coding Sequence (CDS) Highlighted!</span><span class="text-xs font-bold">${summary}</span>`;
+            } else {
+                const openCds = cdsList[0];
+                cdsStatusBanner.className = 'rounded-2xl px-3 py-2 text-xs sm:text-sm font-semibold flex flex-wrap items-center justify-between gap-2 border-2 bg-[#E6FCF5] border-[#38D9A9] text-[#087F5B]';
+                cdsStatusBanner.innerHTML = `<span>🧬 Active Open Reading Frame (CDS #1: ${openCds.aaCount} aa)</span><span class="text-xs">Collect more bases to reach a STOP codon (TAA, TAG, TGA)!</span>`;
+            }
+
+            // Render Codon Triplets with per-base mutation highlighting
+            finalNucleotideChainEl.innerHTML = '';
+            codons.forEach((c, idx) => {
+                const baseStart = idx * 3;
+                const codonHasMutation =
+                    mutatedIndices.has(baseStart) ||
+                    mutatedIndices.has(baseStart + 1) ||
+                    mutatedIndices.has(baseStart + 2);
+
+                const span = document.createElement('span');
+                if (codonHasMutation) {
+                    span.className = 'px-1.5 py-0.5 rounded-lg bg-[#F8F0FC] border-2 border-[#AE3EC9] text-[#671E7A] font-bold inline-flex items-center gap-0.5';
+                } else if (c.inCDS) {
+                    span.className = c.isCompleteCDS
+                        ? 'px-2 py-0.5 rounded-lg bg-[#D3F9D8] border-2 border-[#2B8A3E] text-[#1B5E20] font-bold shadow-xs'
+                        : 'px-2 py-0.5 rounded-lg bg-[#E6FCF5] border-2 border-dashed border-[#0CA678] text-[#087F5B] font-bold';
+                } else {
+                    span.className = 'px-2 py-0.5 rounded-lg bg-[#F8F9FA] border border-[#DEE2E6] text-[#868E96]';
+                }
+
+                for (let offset = 0; offset < 3; offset++) {
+                    const pos = baseStart + offset;
+                    const ch = c.triplet[offset];
+                    if (mutatedIndices.has(pos)) {
+                        const mutBase = document.createElement('span');
+                        mutBase.className = 'px-1 rounded bg-[#E599F7] text-[#4A0E5C] underline decoration-2';
+                        mutBase.textContent = ch;
+                        mutBase.title = `Mutated base at position ${pos + 1}`;
+                        span.appendChild(mutBase);
+                    } else {
+                        span.appendChild(document.createTextNode(ch));
+                    }
+                }
+
+                span.title = codonHasMutation
+                    ? `Mutated Codon (${c.triplet} → ${c.aa})`
+                    : (c.isStart ? 'Start Codon (ATG)' : (c.isStop ? 'Stop Codon' : (c.inCDS ? `CDS #${c.cdsId}` : 'Non-coding region')));
+                finalNucleotideChainEl.appendChild(span);
+            });
+
+            if (remainder.length > 0) {
+                const remStart = codons.length * 3;
+                const remSpan = document.createElement('span');
+                remSpan.className = 'px-2 py-0.5 rounded-lg bg-[#FFF9DB] border border-dashed border-[#FCC419] text-[#92400E] inline-flex items-center gap-0.5';
+                for (let offset = 0; offset < remainder.length; offset++) {
+                    const pos = remStart + offset;
+                    const ch = remainder[offset];
+                    if (mutatedIndices.has(pos)) {
+                        const mutBase = document.createElement('span');
+                        mutBase.className = 'px-1 rounded bg-[#E599F7] text-[#4A0E5C] font-bold underline';
+                        mutBase.textContent = ch;
+                        remSpan.appendChild(mutBase);
+                    } else {
+                        remSpan.appendChild(document.createTextNode(ch));
+                    }
+                }
+                remSpan.title = `Incomplete trailing codon (${remainder.length}/3 nt)`;
+                finalNucleotideChainEl.appendChild(remSpan);
+            }
+
+            // Render Polypeptide Translation with mutated residue highlighting
+            finalTranslationChainEl.innerHTML = '';
+            codons.forEach((c, idx) => {
+                const baseStart = idx * 3;
+                const codonMutated =
+                    mutatedIndices.has(baseStart) ||
+                    mutatedIndices.has(baseStart + 1) ||
+                    mutatedIndices.has(baseStart + 2);
+
+                const aaChip = document.createElement('span');
+                if (codonMutated) {
+                    aaChip.className = 'px-2 py-0.5 rounded-lg bg-[#F3D9FA] border-2 border-[#9C36B5] text-[#671E7A] font-bold';
+                    aaChip.textContent = c.isStop ? 'STOP (Mutated)' : `${c.aa} (Mutated)`;
+                } else if (c.isStop) {
+                    aaChip.className = c.inCDS
+                        ? 'px-2 py-0.5 rounded-lg bg-[#FFE3E3] border-2 border-[#E03131] text-[#9B1C1C] font-bold'
+                        : 'px-2 py-0.5 rounded-lg bg-[#FFE3E3] border border-[#FFA8A8] text-[#C92A2A] font-semibold';
+                    aaChip.textContent = 'STOP';
+                } else if (c.inCDS) {
+                    aaChip.className = c.isCompleteCDS
+                        ? 'px-2 py-0.5 rounded-lg bg-[#D3F9D8] border-2 border-[#2B8A3E] text-[#1B5E20] font-bold'
+                        : 'px-2 py-0.5 rounded-lg bg-[#E6FCF5] border-2 border-dashed border-[#0CA678] text-[#087F5B] font-bold';
+                    aaChip.textContent = c.isStart ? `${c.aa} (Start)` : c.aa;
+                } else {
+                    aaChip.className = 'px-2 py-0.5 rounded-lg bg-[#F8F9FA] border border-[#DEE2E6] text-[#868E96]';
+                    aaChip.textContent = c.aa;
+                }
+                finalTranslationChainEl.appendChild(aaChip);
+
+                if (idx < codons.length - 1) {
+                    const arrow = document.createElement('span');
+                    arrow.className = 'text-[#C2B0A3] self-center font-bold';
+                    arrow.textContent = '-';
+                    finalTranslationChainEl.appendChild(arrow);
+                }
+            });
+
+            if (remainder.length > 0) {
+                trailingBasesNoteEl.textContent = `(${remainder.length} trailing base${remainder.length > 1 ? 's' : ''} "${remainder}" untranslated)`;
+            } else {
+                trailingBasesNoteEl.textContent = '';
+            }
+        }
+
+        function triggerGameOver(reasonText = 'Obstacle Hit!') {
+            isRunning = false;
+            isPaused = false;
+            isGameOver = true;
+            gameOverTimestamp = performance.now();
+            pusheen.isDead = true;
+            pauseBtn.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            sound.playGameOver();
+
+            if (score > highScore) {
+                highScore = Math.floor(score);
+                localStorage.setItem('pusheen_nucleotide_highscore', highScore.toString());
+            }
+            updateScoreUI();
+            renderGameOverSummary(reasonText);
+            gameOverOverlay.classList.remove('hidden');
+        }
+
+        let lastTime = performance.now();
+        function gameLoop(now) {
+            const rawDt = now - lastTime;
+            lastTime = now;
+            const dtScale = Math.min(rawDt / 16.667, 2.5);
+
+            ctx.clearRect(0, 0, width, height);
+            drawBackground(dtScale);
+
+            if (isRunning && !isPaused) {
+                const stepDist = gameSpeed * dtScale;
+                distanceWalked += stepDist;
+
+                // Speed scales strictly with horizontal distance walked (independent of score changes)
+                gameSpeed = Math.min(12.0, 3.6 + distanceWalked * 0.000123);
+                score += stepDist * 0.045;
+                updateScoreUI();
+
+                const currentMilestone = Math.floor(score / 100);
+                if (currentMilestone > lastMilestone) {
+                    lastMilestone = currentMilestone;
+                    sound.playMilestone();
+                    particles.push(new Particle(pusheen.x + 20, pusheen.y - 10, `${currentMilestone * 100}!`, '#FF6B8B'));
+                }
+
+                pusheen.update(dtScale, gameSpeed);
+
+                distanceSinceSpawn += stepDist;
+                if (distanceSinceSpawn >= nextSpawnDistance) {
+                    spawnWave();
+                    distanceSinceSpawn = 0;
+                }
+
+                const pBox = pusheen.getHitbox();
+                for (let i = obstacles.length - 1; i >= 0; i--) {
+                    const obs = obstacles[i];
+                    obs.update(gameSpeed, dtScale);
+
+                    if (checkAABB(pBox, obs.getHitbox())) {
+                        if (obs.category === 'mutagen') {
+                            if (!obs.triggered) {
+                                applyMutagenHit(obs);
+                            }
+                        } else {
+                            // Cactus or Non-DNA letter ends the run
+                            triggerGameOver(`Hit ${obs.label}!`);
+                            break;
+                        }
+                    }
+
+                    if (obs.x + obs.width < -30) {
+                        obstacles.splice(i, 1);
+                    }
+                }
+
+                const pCenterX = pusheen.x + pusheen.width / 2;
+                const pCenterY = pusheen.y + pusheen.height / 2;
+                for (let i = collectibles.length - 1; i >= 0; i--) {
+                    const item = collectibles[i];
+                    item.update(gameSpeed, dtScale);
+
+                    const dx = pCenterX - item.x;
+                    const dy = pCenterY - item.y;
+                    if (!item.collected && Math.hypot(dx, dy) < item.radius + 26) {
+                        item.collected = true;
+                        sound.playCollect();
+
+                        if (item.kind === 'atg_block') {
+                            score += 100;
+                            collectedSequence += 'ATG';
+                            renderLiveSequenceHUD();
+                            updateScoreUI();
+
+                            for (let k = 0; k < 6; k++) {
+                                particles.push(new Particle(item.x, item.y));
+                            }
+                            particles.push(new Particle(item.x - 18, item.y - 14, '+ATG (+100)!', '#0CA678'));
+                            checkCodonEvents();
+                        } else if (item.kind === 'nucleotide') {
+                            score += 25;
+                            collectedSequence += item.baseChar;
+                            renderLiveSequenceHUD();
+                            updateScoreUI();
+
+                            const st = BASE_STYLES[item.baseChar];
+                            for (let k = 0; k < 4; k++) {
+                                particles.push(new Particle(item.x, item.y));
+                            }
+                            particles.push(new Particle(item.x - 12, item.y - 14, `+${item.baseChar} (+25)`, st.border));
+
+                            checkCodonEvents();
+                        } else {
+                            // Snack items: cookie, donut, or pizza (+50 pts)
+                            score += 50;
+                            updateScoreUI();
+                            for (let k = 0; k < 5; k++) {
+                                particles.push(new Particle(item.x, item.y));
+                            }
+                            const snackLabels = {
+                                cookie: ['Cookie +50!', '#D97706'],
+                                donut: ['Donut +50!', '#E64980'],
+                                pizza: ['Pizza +50!', '#E8590C']
+                            };
+                            const [labelText, labelColor] = snackLabels[item.kind] || ['Snack +50!', '#D97706'];
+                            particles.push(new Particle(item.x - 16, item.y - 14, labelText, labelColor));
+                        }
+                    }
+
+                    if (item.collected || item.x < -30) {
+                        collectibles.splice(i, 1);
+                    }
+                }
+            }
+
+            collectibles.forEach(item => item.draw(ctx));
+            obstacles.forEach(obs => obs.draw(ctx));
+            pusheen.draw(ctx);
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                if (!isPaused) {
+                    particles[i].update(dtScale);
+                }
+                particles[i].draw(ctx);
+                if (particles[i].alpha <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==========================================
+        // 6. INPUT HANDLERS (Keyboard, Mouse, Touch)
+        // ==========================================
+        function triggerPusheenJump() {
+            pusheen.jump(sound, (px, py) => {
+                for (let k = 0; k < 4; k++) {
+                    particles.push(new Particle(px, py));
+                }
+            });
+        }
+
+        function handleJumpAction(e) {
+            if (e) e.preventDefault();
+            if (!isRunning && !isGameOver) {
+                startGame();
+                return;
+            }
+            if (isRunning && !isPaused) {
+                triggerPusheenJump();
+            }
+        }
+
+        function handleDuckStart(e) {
+            if (e) e.preventDefault();
+            if (isRunning && !isPaused) {
+                pusheen.setDuck(true);
+            }
+        }
+
+        function handleDuckEnd(e) {
+            if (e) e.preventDefault();
+            pusheen.setDuck(false);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+                if (e.repeat) return;
+                if (isRunning && !isGameOver) {
+                    e.preventDefault();
+                    togglePause();
+                }
+                return;
+            }
+
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                e.preventDefault();
+                if (e.repeat) return;
+
+                if (isGameOver) {
+                    if (performance.now() - gameOverTimestamp > 550) {
+                        startGame();
+                    }
+                } else if (!isPaused) {
+                    handleJumpAction();
+                }
+            } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                e.preventDefault();
+                if (!isPaused) {
+                    handleDuckStart();
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                handleDuckEnd();
+            }
+        });
+
+        // Prevent spacebar/enter on focused buttons from firing twice
+        [startBtn, restartBtn, headerRestartBtn, resumeBtn, pauseBtn, napBtn, jumpBtn, duckBtn, muteBtn, copyDnaBtn, copyPep3Btn, copyPep1Btn].forEach(btn => {
+            btn.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') {
+                    e.preventDefault();
+                }
+            });
+        });
+
+        copyDnaBtn.addEventListener('click', () => {
+            copySequenceToClipboard(collectedSequence, copyDnaBtn, 'Copy DNA sequence');
+        });
+
+        copyPep3Btn.addEventListener('click', () => {
+            const { codons } = analyzeSequence(collectedSequence);
+            const threeLetterChain = codons.map(c => c.aa).join('-');
+            copySequenceToClipboard(threeLetterChain, copyPep3Btn, 'Copy 3-Letter code');
+        });
+
+        copyPep1Btn.addEventListener('click', () => {
+            const { codons } = analyzeSequence(collectedSequence);
+            const oneLetterChain = codons.map(c => AA_THREE_TO_ONE[c.aa] || '?').join('');
+            copySequenceToClipboard(oneLetterChain, copyPep1Btn, 'Copy 1-Letter code');
+        });
+
+        // Canvas tap / swipe gestures
+        let touchStartY = 0;
+        canvas.addEventListener('touchstart', (e) => {
+            touchStartY = e.touches[0].clientY;
+            if (isRunning && !isPaused) {
+                triggerPusheenJump();
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            const deltaY = e.touches[0].clientY - touchStartY;
+            if (deltaY > 25 && isRunning && !isPaused) {
+                pusheen.setDuck(true);
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', () => {
+            pusheen.setDuck(false);
+        });
+
+        canvas.addEventListener('mousedown', () => {
+            if (isRunning && !isPaused) {
+                triggerPusheenJump();
+            }
+        });
+
+        // On-screen buttons
+        jumpBtn.addEventListener('mousedown', handleJumpAction);
+        jumpBtn.addEventListener('touchstart', handleJumpAction, { passive: false });
+
+        duckBtn.addEventListener('mousedown', handleDuckStart);
+        duckBtn.addEventListener('mouseup', handleDuckEnd);
+        duckBtn.addEventListener('mouseleave', handleDuckEnd);
+        duckBtn.addEventListener('touchstart', handleDuckStart, { passive: false });
+        duckBtn.addEventListener('touchend', handleDuckEnd);
+
+        napBtn.addEventListener('click', () => {
+            if (isRunning && !isGameOver) {
+                togglePause();
+            }
+        });
+
+        pauseBtn.addEventListener('click', togglePause);
+        resumeBtn.addEventListener('click', () => setPaused(false));
+
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+        headerRestartBtn.addEventListener('click', startGame);
+
+        muteBtn.addEventListener('click', () => {
+            const isMuted = sound.toggleMute();
+            soundOnIcon.classList.toggle('hidden', isMuted);
+            soundOffIcon.classList.toggle('hidden', !isMuted);
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Initialize on Window Load
+        window.onload = function () {
+            resizeCanvas();
+            initEnvironment();
+            updateScoreUI();
+            renderLiveSequenceHUD();
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
