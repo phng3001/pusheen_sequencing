@@ -64,6 +64,19 @@
             box-shadow: 0 0 0 #5C4B43;
         }
 
+        .btn-nap {
+            background: linear-gradient(180deg, #E5DBFF 0%, #D0BFFF 100%);
+            border: 3px solid #5C4B43;
+            box-shadow: 0 4px 0 #5C4B43;
+            color: #5C4B43;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+
+        .btn-nap:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #5C4B43;
+        }
+
         @keyframes float {
             0%, 100% { transform: translateY(0px); }
             50% { transform: translateY(-6px); }
@@ -397,9 +410,9 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 13l-7 7-7-7m14-8l-7 7-7-7"/>
                 </svg>
-                Loaf / Duck
+                Loaf
             </button>
-            <button id="napBtn" class="btn-secondary flex-1 max-w-[150px] py-3 px-4 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center gap-2 select-none cursor-pointer" title="Pause / Resume (Enter)">
+            <button id="napBtn" class="btn-nap flex-1 max-w-[150px] py-3 px-4 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center gap-2 select-none cursor-pointer" title="Pause / Resume (Enter)">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
                 </svg>
