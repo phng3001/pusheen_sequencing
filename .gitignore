@@ -1,0 +1,5 @@
+# Ignore directories
+**/tmp/**
+**/old/**
+**/trash/**
+**/history/**
